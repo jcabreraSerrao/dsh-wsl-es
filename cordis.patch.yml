@@ -1,6 +1,6 @@
 - insert:
   - id: dsh-wsl
-    name: '@local/dsh-wsl'
+    name: 'dsh-wsl-es'
   - id: preset-wsl
     name: '@deepseek-ai/dsh-agent-preset'
     config:
@@ -24,9 +24,9 @@
           fs: true
         config:
         - id: wsl-subprocess
-          name: '@local/dsh-wsl/world'
+          name: 'dsh-wsl-es/world'
         - id: fs-wsl
-          name: '@local/dsh-wsl/fs'
+          name: 'dsh-wsl-es/fs'
         - id: bash-local
           name: '@deepseek-ai/dsh-bash-local'
         - id: tool-bash
@@ -36,9 +36,9 @@
           config:
             applyPatch: true
         - id: search-tools
-          name: '@local/dsh-wsl/search'
+          name: 'dsh-wsl-es/search'
         - id: wsl-prompt
-          name: '@local/dsh-wsl/prompt'
+          name: 'dsh-wsl-es/prompt'
         - id: agent-instructions
           name: '@deepseek-ai/dsh-agent-instructions'
           config:
@@ -67,15 +67,15 @@
         - id: tool-goal
           name: '@deepseek-ai/dsh-tool-goal'
         - id: tool-worktree-wsl
-          name: '@local/dsh-wsl/worktree'
+          name: 'dsh-wsl-es/worktree'
         - id: tool-path-wsl
-          name: '@local/dsh-wsl/path'
+          name: 'dsh-wsl-es/path'
         - id: tool-project-wsl
-          name: '@local/dsh-wsl/project'
+          name: 'dsh-wsl-es/project'
         - id: tool-bootstrap-wsl
-          name: '@local/dsh-wsl/bootstrap'
+          name: 'dsh-wsl-es/bootstrap'
         - id: tool-term-wsl
-          name: '@local/dsh-wsl/terminal'
+          name: 'dsh-wsl-es/terminal'
       - id: tool-jobs
         name: '@deepseek-ai/dsh-tool-jobs'
 - insert:
@@ -102,9 +102,9 @@
           fs: true
         config:
         - id: wsl-subprocess
-          name: '@local/dsh-wsl/world'
+          name: 'dsh-wsl-es/world'
         - id: fs-wsl
-          name: '@local/dsh-wsl/fs'
+          name: 'dsh-wsl-es/fs'
         - id: bash-local
           name: '@deepseek-ai/dsh-bash-local'
         - id: tool-bash
@@ -114,9 +114,9 @@
           config:
             applyPatch: true
         - id: search-tools
-          name: '@local/dsh-wsl/search'
+          name: 'dsh-wsl-es/search'
         - id: wsl-prompt
-          name: '@local/dsh-wsl/prompt'
+          name: 'dsh-wsl-es/prompt'
         - id: agent-instructions
           name: '@deepseek-ai/dsh-agent-instructions'
           config:
@@ -145,15 +145,15 @@
         - id: tool-goal
           name: '@deepseek-ai/dsh-tool-goal'
         - id: tool-worktree-wsl
-          name: '@local/dsh-wsl/worktree'
+          name: 'dsh-wsl-es/worktree'
         - id: tool-path-wsl
-          name: '@local/dsh-wsl/path'
+          name: 'dsh-wsl-es/path'
         - id: tool-project-wsl
-          name: '@local/dsh-wsl/project'
+          name: 'dsh-wsl-es/project'
         - id: tool-bootstrap-wsl
-          name: '@local/dsh-wsl/bootstrap'
+          name: 'dsh-wsl-es/bootstrap'
         - id: tool-term-wsl
-          name: '@local/dsh-wsl/terminal'
+          name: 'dsh-wsl-es/terminal'
       - id: tool-jobs
         name: '@deepseek-ai/dsh-tool-jobs'
       - id: tool-schedule
@@ -275,9 +275,9 @@
           fs: true
         config:
         - id: wsl-subprocess
-          name: '@local/dsh-wsl/world'
+          name: 'dsh-wsl-es/world'
         - id: fs-wsl
-          name: '@local/dsh-wsl/fs'
+          name: 'dsh-wsl-es/fs'
         - id: bash-local
           name: '@deepseek-ai/dsh-bash-local'
         - id: tool-bash
@@ -287,9 +287,9 @@
           config:
             applyPatch: true
         - id: search-tools
-          name: '@local/dsh-wsl/search'
+          name: 'dsh-wsl-es/search'
         - id: wsl-prompt
-          name: '@local/dsh-wsl/prompt'
+          name: 'dsh-wsl-es/prompt'
         - id: agent-instructions
           name: '@deepseek-ai/dsh-agent-instructions'
           config:
@@ -318,15 +318,15 @@
         - id: tool-goal
           name: '@deepseek-ai/dsh-tool-goal'
         - id: tool-worktree-wsl
-          name: '@local/dsh-wsl/worktree'
+          name: 'dsh-wsl-es/worktree'
         - id: tool-path-wsl
-          name: '@local/dsh-wsl/path'
+          name: 'dsh-wsl-es/path'
         - id: tool-project-wsl
-          name: '@local/dsh-wsl/project'
+          name: 'dsh-wsl-es/project'
         - id: tool-bootstrap-wsl
-          name: '@local/dsh-wsl/bootstrap'
+          name: 'dsh-wsl-es/bootstrap'
         - id: tool-term-wsl
-          name: '@local/dsh-wsl/terminal'
+          name: 'dsh-wsl-es/terminal'
         - id: tool-cordis
           name: '@deepseek-ai/dsh-tool-cordis'
       - id: tool-jobs
@@ -451,10 +451,10 @@
         config:
         - &id001
           id: wsl-subprocess
-          name: '@local/dsh-wsl/world'
+          name: 'dsh-wsl-es/world'
         - &id002
           id: fs-wsl
-          name: '@local/dsh-wsl/fs'
+          name: 'dsh-wsl-es/fs'
         - id: bash-local
           name: '@deepseek-ai/dsh-bash-local'
         - id: tool-bash
@@ -464,13 +464,13 @@
           config:
             applyPatch: false
         - id: search-tools
-          name: '@local/dsh-wsl/search'
+          name: 'dsh-wsl-es/search'
         - &id003
           id: wsl-prompt
-          name: '@local/dsh-wsl/prompt'
+          name: 'dsh-wsl-es/prompt'
         - &id004
           id: tool-term-wsl
-          name: '@local/dsh-wsl/terminal'
+          name: 'dsh-wsl-es/terminal'
         - id: agent-instructions
           name: '@deepseek-ai/dsh-agent-instructions'
           config:
@@ -599,13 +599,13 @@
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
       - id: tool-worktree-wsl
-        name: '@local/dsh-wsl/worktree'
+        name: 'dsh-wsl-es/worktree'
       - id: tool-path-wsl
-        name: '@local/dsh-wsl/path'
+        name: 'dsh-wsl-es/path'
       - id: tool-project-wsl
-        name: '@local/dsh-wsl/project'
+        name: 'dsh-wsl-es/project'
       - id: tool-bootstrap-wsl
-        name: '@local/dsh-wsl/bootstrap'
+        name: 'dsh-wsl-es/bootstrap'
   - id: preset-wsl-minimal
     name: '@deepseek-ai/dsh-agent-preset'
     config:

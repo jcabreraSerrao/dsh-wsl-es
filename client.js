@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-wsl',
+  id: 'dsh-wsl-es',
   factory(require) {
     const React = require('react')
     const h = React.createElement

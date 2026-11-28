@@ -121,7 +121,6 @@ export const apply = (ctx) => {
   })
 
   const routes = [
-    ['GET', `${BASE}/es-marker`, async (req, res) => send(res, 200, { es: true, version: VERSION })],
     ['GET', BASE, async (req, res) => send(res, 200, { ok: true, name, version: VERSION })],
     ['GET', `${BASE}/distros`, async (req, res) => send(res, 200, { distros: await listDistros() })],
     ['GET', `${BASE}/state`, async (req, res) => send(res, 200, {
