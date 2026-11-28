@@ -329,9 +329,9 @@ window.__ModuleLoader__.load({
         dot(check.error ? 'error' : check.root ? 'starting' : 'ready'),
         h('b', { style: { fontSize: 13, color: text } }, check.distro),
         h('span', { style: { fontSize: 12, color: muted } }, `${check.user || '?'}@${check.home || '?'}`),
-        h('span', { style: { fontSize: 12, color: check.node?.path ? muted : '#b91c1c' } }, check.node?.version ? `node ${check.node.version}` : 'falta node'),
-        h('span', { style: { fontSize: 12, color: muted } }, check.git?.version ? 'git ok' : 'falta git'),
-        h('span', { style: { fontSize: 12, color: muted } }, `SSH keys ${check.keys ?? 0}`),
+        h('span', { style: { fontSize: 12, color: check.node?.path ? muted : '#b91c1c' } }, check.node?.version ? `Node ${check.node.version}` : 'Falta Node'),
+        h('span', { style: { fontSize: 12, color: muted } }, check.git?.version ? 'Git listo' : 'Falta Git'),
+        h('span', { style: { fontSize: 12, color: muted } }, `Claves SSH ${check.keys ?? 0}`),
         h('span', { style: { fontSize: 12, color: check.path?.mntEntries > 0 ? '#b45309' : muted } }, `PATH /mnt ${check.path?.loginMntEntries ?? 0} → ${check.path?.mntEntries ?? 0}`),
         check.env?.kernel ? h('span', { style: { fontSize: 12, color: muted } }, `${check.env.kernel} · ${check.env.init || 'init?'} · docker ${check.env.docker ? '✓' : '—'} · GPU ${check.env.gpu ? '✓' : '—'}`) : null),
       check.root ? h('div', { style: { marginTop: 4, fontSize: 11, color: '#b45309' } }, '⚠ Se está ejecutando como root; conviene asignar un usuario normal a esta distribución en los ajustes de abajo.') : null,
@@ -343,7 +343,7 @@ window.__ModuleLoader__.load({
         check.root && !(check.users ?? []).length
           ? h('button', { type: 'button', style: btn, disabled: busy, onClick: () => onFix(check.distro, 'user') }, busy ? '…' : 'Crear usuario normal')
           : null,
-        check.node?.path && check.keys > 0 && check.sshConfig ? h('span', { style: { fontSize: 11, color: '#15803d' } }, 'SSH ready') : null))))
+        check.node?.path && check.keys > 0 && check.sshConfig ? h('span', { style: { fontSize: 11, color: '#15803d' } }, 'SSH listo') : null))))
     }
 
     /** Read-only project doctor: manifests and tool availability. */
@@ -644,7 +644,7 @@ window.__ModuleLoader__.load({
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10, fontSize: 12 } },
             dot(nodeReady ? 'ready' : nodeMissing ? 'error' : 'starting'),
             h('span', { style: { color: nodeReady ? muted : nodeMissing ? '#b45309' : muted } },
-              nodeReady ? 'Linux Node ready' : nodeMissing ? 'Falta Node en Linux' : 'Node en Linux sin comprobar'),
+              nodeReady ? 'Node en Linux listo' : nodeMissing ? 'Falta Node en Linux' : 'Node en Linux sin comprobar'),
             nodeMissing ? h('button', {
               type: 'button', disabled: doctorBusy,
               onClick: () => fix(selectedName, 'node'), style: btn,
