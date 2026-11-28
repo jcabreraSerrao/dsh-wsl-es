@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL",
+    "description": "Ejecuta una sesión de DeepSeek Harness dentro de una distribución WSL local: herramientas y rutas de Linux, PATH de login limpio, búsqueda nativa y referencias @, más un panel de conexión y un diagnóstico del proyecto."
+  }
+}
