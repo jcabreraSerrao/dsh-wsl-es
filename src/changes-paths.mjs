@@ -2,7 +2,7 @@
 // string in a WSL session's labels. The summary's `path` and `cwd` are used by
 // `/api/changes.open` to resolve the file on the Host, so only `display` is
 // translated; relative display paths are already Linux-neutral.
-import { linuxPathFromUnc } from './preset-default.mjs'
+import { isWslPreset, linuxPathFromUnc } from './preset-default.mjs'
 
 export const WSL_PRESET = 'wsl'
 const PATCH = Symbol.for('dsh-wsl/changes-paths')
@@ -49,7 +49,7 @@ export function installWorkspaceChangesPaths(ctx) {
     const diffDescriptor = Object.getOwnPropertyDescriptor(raw, 'diff')
     const summary = function summaryPatched(sessionId, seq) {
       const value = originalSummary.call(raw, sessionId, seq)
-      if (!value || presetOfSession(sessionId) !== WSL_PRESET || !Array.isArray(value.files)) return value
+      if (!value || !isWslPreset(presetOfSession(sessionId)) || !Array.isArray(value.files)) return value
       return {
         ...value,
         files: value.files.map((file) => ({ ...file, display: mapDisplayPath(file.display) })),
@@ -57,7 +57,7 @@ export function installWorkspaceChangesPaths(ctx) {
     }
     const diff = async function diffPatched(sessionId, seq, index, signal) {
       const value = await originalDiff.call(raw, sessionId, seq, index, signal)
-      if (!value || presetOfSession(sessionId) !== WSL_PRESET) return value
+      if (!value || !isWslPreset(presetOfSession(sessionId))) return value
       return { ...value, display: mapDisplayPath(value.display) }
     }
 

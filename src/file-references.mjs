@@ -7,7 +7,7 @@
 // the host provider, with paths relative to the Linux cwd. A relative `@path`
 // then means the same file to the model and to the Host UI.
 import { registry } from './registry.mjs'
-import { linuxPathFromUnc } from './preset-default.mjs'
+import { isWslPreset, linuxPathFromUnc } from './preset-default.mjs'
 import { userFor } from './settings.mjs'
 import { userFromLinuxPath } from './path-user.mjs'
 
@@ -131,7 +131,7 @@ export function installWslFileReferences(ctx) {
   }
 
   const listFromWsl = async (agent, query, signal) => {
-    if (presetOf(agent) !== WSL_PRESET) return undefined
+    if (!isWslPreset(presetOf(agent))) return undefined
     const cwd = cwdOf(agent)
     const linux = linuxPathFromUnc(cwd) ?? (typeof cwd === 'string' && cwd.startsWith('/') ? cwd : undefined)
     if (linux === undefined) return undefined

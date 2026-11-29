@@ -7,7 +7,7 @@
 // seq, and serves it before the Host fallback. The Host summary's `cwd`/`path`
 // stay usable for `/api/changes.open`; only the comparison work moves to Linux.
 import { registry } from './registry.mjs'
-import { linuxPathFromUnc } from './preset-default.mjs'
+import { isWslPreset, linuxPathFromUnc } from './preset-default.mjs'
 import { userFor } from './settings.mjs'
 
 export const WSL_PRESET = 'wsl'
@@ -133,7 +133,7 @@ export function installWslDiff(ctx) {
   const presetOf = (session) => {
     try { return ctx.get('agentPresets')?.presetForSession?.(session) } catch { return undefined }
   }
-  const isWsl = (session) => presetOf(session) === WSL_PRESET && linuxCwd(session) !== undefined
+  const isWsl = (session) => isWslPreset(presetOf(session)) && linuxCwd(session) !== undefined
 
   const stateFor = (session) => {
     let state = states.get(session.id)
