@@ -20,17 +20,34 @@ WSL World ejecuta la sesion **completa** dentro de una distribucion WSL local:
 | Idioma del panel | Chino | **Espanol** |
 | Presets (`wsl-standard`, `wsl-cordis`, `wsl-ptc`, `wsl-minimal`) | Nombres y descripciones en chino | Traducidos |
 | Mensajes de error internos (`broker.mjs`, `subprocess.mjs`) | Chinos | Traducidos |
-| Codigo funcional | - | Sin cambios |
+| Codigo funcional | Upstream | Correcciones de rutas y de diff (ver abajo) |
 
 El paquete se renombro a `dsh-wsl-es` para no colisionar con el original en npm.
+
+## Correcciones sobre el upstream
+
+- **Rutas Linux en el Host.** El sistema de archivos del Host resuelve con semantica de
+  Windows, asi que una ruta de Linux (`/home/usuario/proyectos`) se reescribia como
+  `\home\usuario\proyectos` y el archivo nunca se encontraba (`File not found`). Ahora el
+  Host traduce la ruta al recurso compartido de la distribucion (`\\wsl.localhost\Debian\...`) y la
+  lista de archivos modificados se abre bien.
+- **Rutas del resumen de cambios.** Las etiquetas muestran rutas Linux y la ruta que el
+  cliente abre es la de la distribucion, sin duplicar el directorio de trabajo.
+- **Diff en un workspace con varios repositorios.** El workspace puede ser una carpeta
+  contenedor con un repositorio por servicio: el diff se calcula dentro de WSL para cada
+  repositorio, en lugar de fallar con `not a git repository`.
 
 ## Instalacion
 
 Como plugin del perfil de DSH (perfil `desktop` por defecto):
 
 ```bash
-dsh plugin --profile desktop add github:jcabreraSerrao/dsh-wsl-es
+dsh plugin --profile desktop add https://github.com/jcabreraSerrao/dsh-wsl-es/archive/refs/heads/master.tar.gz
 ```
+
+En Windows, `pnpm` no trae `git`, por eso se instala desde el tarball y no con el
+especificador `github:`. Si `pnpm` reutiliza una version antiga del tarball, borra la
+entrada `dsh-wsl-es` de `pnpm-lock.yaml` en el perfil y vuelve a ejecutar el comando.
 
 Despues hay que **reiniciar DSH** para que el host y el cliente carguen el plugin.
 
@@ -52,4 +69,4 @@ dsh plugin --profile desktop add file:/ruta/al/dsh-wsl-es
 ## Creditos
 
 Proyecto original: [ChronosSun/dsh-wsl](https://github.com/ChronosSun/dsh-wsl) - MIT.
-Este fork solo cambia los textos de la interfaz.
+Este fork traduce la interfaz al espanol y corrige el manejo de rutas de WSL.
