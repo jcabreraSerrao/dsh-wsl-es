@@ -9,6 +9,7 @@ import { installModelCwdTranslation, installSessionPresetDefault, WSL_STANDARD_P
 import { installPresetRosterFilter } from './src/preset-roster.mjs'
 import { installWslFileReferences } from './src/file-references.mjs'
 import { installWorkspaceChangesPaths } from './src/changes-paths.mjs'
+import { installWslHostFs } from './src/fs-host.mjs'
 import { installWslDiff } from './src/wsl-diff-v2.mjs'
 import { readSettings, userFor, writeSettings } from './src/settings.mjs'
 import { runDoctor, runFix, detectUsers, listWslDistros } from './src/doctor.mjs'
@@ -101,6 +102,9 @@ export const apply = (ctx) => {
   // underlying Host summary/diff still serves the open/compare coordinates.
   const fileReferences = installWslFileReferences(ctx)
   const changesPaths = installWorkspaceChangesPaths(ctx)
+  // The Host filesystem resolves paths with Windows semantics; map the Linux
+  // paths of a WSL workspace back onto the distribution's UNC share.
+  const hostFs = installWslHostFs(ctx)
   const wslDiff = installWslDiff(ctx)
 
   const bootSettings = readSettings()
@@ -134,6 +138,7 @@ export const apply = (ctx) => {
       modelCwd: { installed: modelCwd.installed },
       fileReferences: { installed: fileReferences.installed },
       changesPaths: { installed: changesPaths.installed },
+      hostFs: { installed: hostFs.installed },
       wslDiff: { installed: wslDiff.installed, stats: wslDiff.stats },
     })],
     ['*', `${BASE}/settings`, async (req, res) => {
@@ -148,6 +153,7 @@ export const apply = (ctx) => {
         modelCwd: modelCwd.installed,
         fileReferences: fileReferences.installed,
         changesPaths: changesPaths.installed,
+        hostFs: hostFs.installed,
         wslDiff: wslDiff.installed,
       },
     }))],
@@ -272,6 +278,7 @@ export const apply = (ctx) => {
     modelCwd.dispose()
     fileReferences.dispose()
     changesPaths.dispose()
+    hostFs.dispose()
     wslDiff.dispose()
     for (const dispose of disposers) dispose()
   }

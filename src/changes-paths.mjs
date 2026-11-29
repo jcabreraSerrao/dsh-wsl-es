@@ -1,16 +1,40 @@
-// Keep the diff card's Host-facing paths intact, but never show a Windows UNC
-// string in a WSL session's labels. The summary's `path` and `cwd` are used by
-// `/api/changes.open` to resolve the file on the Host, so only `display` is
-// translated; relative display paths are already Linux-neutral.
+// Keep the diff card's paths usable.
+//
+// The Host recorder resolves the paths a WSL tool reports (`/home/yesus/...`)
+// with Windows semantics, so they arrive here as `\home\yesus\...` — a path
+// that opens nowhere, and that the Web client joins onto the working
+// directory a second time. The `display` field is a label, but `path` is what
+// the client opens the file through, so both are translated here: labels stay
+// Linux and the openable path becomes the UNC share of the distribution.
 import { isWslPreset, linuxPathFromUnc } from './preset-default.mjs'
+import { hostPathForLinux, wslUncPrefix } from './fs-host.mjs'
 
 export const WSL_PRESET = 'wsl'
 const PATCH = Symbol.for('dsh-wsl/changes-paths')
 
 /** `/home/...` for an absolute WSL UNC display path; otherwise the input. */
 export function mapDisplayPath(value) {
-  const linux = linuxPathFromUnc(value)
-  return linux ?? value
+  const raw = String(value ?? '')
+  const linux = linuxPathFromUnc(raw)
+  if (linux !== undefined && linux !== null) return linux
+  // `\home\yesus\...`: a Linux path that the Host rewrote with Windows
+  // separators and lost its leading slash.
+  if (/^\\(?!\\)/.test(raw)) return `/${raw.replace(/\\/g, '/').replace(/^\/+/, '')}`
+  return value
+}
+
+/**
+ * The path the client opens the file through: a UNC path of the
+ * distribution when the working directory lives in one, otherwise the input.
+ */
+export function mapOpenPath(value, cwd) {
+  const raw = String(value ?? '')
+  if (raw === '') return value
+  if (wslUncPrefix(raw) !== undefined) return raw
+  const linux = mapDisplayPath(raw)
+  const typed = String(linux ?? '')
+  if (!typed.startsWith('/')) return value
+  return hostPathForLinux(typed, cwd) ?? typed
 }
 
 function unwrap(value) {
@@ -19,7 +43,7 @@ function unwrap(value) {
 }
 
 /**
- * Install the display-path translation on the Host `workspaceChanges` service.
+ * Install the path translation on the Host `workspaceChanges` service.
  * Only summaries/diffs owned by a WSL-preset Session are touched.
  *
  * @returns `{ installed, dispose }`; `installed` is a live getter.
@@ -28,10 +52,26 @@ export function installWorkspaceChangesPaths(ctx) {
   const disposers = []
   let installed = false
 
-  const presetOfSession = (sessionId) => {
+  const sessionOf = (sessionId) => {
     try {
       const agent = ctx.get('agents')?.get?.(sessionId)
-      return ctx.get('agentPresets')?.presetForSession?.(agent?.session)
+      return agent?.session
+    } catch {
+      return undefined
+    }
+  }
+
+  const presetOfSession = (sessionId) => {
+    try {
+      return ctx.get('agentPresets')?.presetForSession?.(sessionOf(sessionId))
+    } catch {
+      return undefined
+    }
+  }
+
+  const cwdOfSession = (sessionId) => {
+    try {
+      return sessionOf(sessionId)?.header?.cwd
     } catch {
       return undefined
     }
@@ -50,15 +90,21 @@ export function installWorkspaceChangesPaths(ctx) {
     const summary = function summaryPatched(sessionId, seq) {
       const value = originalSummary.call(raw, sessionId, seq)
       if (!value || !isWslPreset(presetOfSession(sessionId)) || !Array.isArray(value.files)) return value
+      const cwd = cwdOfSession(sessionId)
       return {
         ...value,
-        files: value.files.map((file) => ({ ...file, display: mapDisplayPath(file.display) })),
+        files: value.files.map((file) => ({
+          ...file,
+          display: mapDisplayPath(file.display),
+          path: mapOpenPath(file.path, cwd),
+        })),
       }
     }
     const diff = async function diffPatched(sessionId, seq, index, signal) {
       const value = await originalDiff.call(raw, sessionId, seq, index, signal)
       if (!value || !isWslPreset(presetOfSession(sessionId))) return value
-      return { ...value, display: mapDisplayPath(value.display) }
+      const cwd = cwdOfSession(sessionId)
+      return { ...value, display: mapDisplayPath(value.display), path: mapOpenPath(value.path, cwd) }
     }
 
     try {

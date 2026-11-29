@@ -4,8 +4,13 @@
 // git against the UNC worktree. This companion takes a snapshot inside the
 // distribution at `turn/start` and `turn/end` (private GIT_INDEX_FILE, then
 // write-tree/diff-tree), stores the summary by the `workspace/changes` event's
-// seq, and serves it before the Host fallback. The Host summary's `cwd`/`path`
-// stay usable for `/api/changes.open`; only the comparison work moves to Linux.
+// seq, and serves it before the Host fallback.
+//
+// A workspace is often a container of several repositories (a monorepo folder
+// that holds one repository per service), so the snapshot covers every
+// repository inside the working directory: the working directory itself when
+// it is a repository, plus its immediate subdirectories that are repositories.
+import { posix } from 'node:path'
 import { registry } from './registry.mjs'
 import { isWslPreset, linuxPathFromUnc } from './preset-default.mjs'
 import { userFor } from './settings.mjs'
@@ -13,6 +18,7 @@ import { userFor } from './settings.mjs'
 export const WSL_PRESET = 'wsl'
 const PATCH = Symbol.for('dsh-wsl/wsl-diff')
 const MAX_ENTRIES = 500
+const MAX_REPOS = 24
 
 function unwrap(value) {
   if (!value || (typeof value !== 'object' && typeof value !== 'function')) return value
@@ -25,7 +31,7 @@ function linuxCwd(session) {
 }
 
 function brokerFor(cwd) {
-  const match = /^\\\\[?]?(?:wsl\.localhost|wsl\$)\\([^\\]+)\\/i.exec(String(cwd ?? ''))
+  const match = /^\\\\[?]?(?:wsl\.localhost|wsl\$)\\([^\\]+)/i.exec(String(cwd ?? ''))
   const distro = match ? match[1] : ''
   return registry.get(distro, userFor(distro))
 }
@@ -36,20 +42,43 @@ async function exec(broker, argv, cwd) {
 }
 
 /**
+ * The repositories inside `cwd`: the working directory itself when it is a
+ * repository, plus its immediate subdirectories that are repositories.
+ *
+ * @returns absolute Linux paths, at most {@link MAX_REPOS}.
+ */
+async function reposInWsl(broker, cwd) {
+  const script = [
+    'if [ -e .git ]; then echo "."; fi',
+    'for d in */; do',
+    '  if [ -e "$d/.git" ]; then echo "${d%/}"; fi',
+    'done',
+  ].join('\n')
+  const result = await exec(broker, ['bash', '-c', script], cwd)
+  if (result.code !== 0) return []
+  const found = result.out
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, MAX_REPOS)
+  return found.map((rel) => (rel === '.' ? cwd : posix.join(cwd, rel)))
+}
+
+/**
  * `gitSnapshot` with a shell fallback so a Session whose helper predates the
  * operation still gets a WSL snapshot instead of the Host fallback.
  */
-async function snapshotInWsl(broker, cwd) {
+async function snapshotInWsl(broker, repo) {
   const script = [
     'set -e',
     'd=$(mktemp -d)',
     'trap \'rm -rf "$d"\' EXIT',
     'export GIT_INDEX_FILE="$d/index"',
-    'git -C "$PWD" read-tree --empty',
-    "git -C \"$PWD\" add -A -- . ':(exclude).agents/worktrees'",
-    'git -C "$PWD" write-tree',
+    'git read-tree --empty',
+    "git add -A -- . ':(exclude).agents/worktrees'",
+    'git write-tree',
   ].join('\n')
-  const result = await exec(broker, ['bash', '-c', script], cwd)
+  const result = await exec(broker, ['bash', '-c', script], repo)
   if (result.code !== 0) throw new Error(`wsl-diff: snapshot failed: ${result.err || result.out}`)
   const lines = result.out.trim().split(/\r?\n/)
   const tree = lines[lines.length - 1]?.trim()
@@ -57,9 +86,9 @@ async function snapshotInWsl(broker, cwd) {
   return tree
 }
 
-async function summaryInWsl(broker, cwd, before, after) {
-  const prefix = (await exec(broker, ['git', '-C', cwd, 'rev-parse', '--show-prefix'], cwd)).out.trim()
-  const raw = await exec(broker, ['git', '-C', cwd, 'diff-tree', '-r', '--no-commit-id', '--numstat', '--no-renames', before, after], cwd)
+async function summaryInWsl(broker, repo, before, after) {
+  const prefix = (await exec(broker, ['git', 'rev-parse', '--show-prefix'], repo)).out.trim()
+  const raw = await exec(broker, ['git', 'diff-tree', '-r', '--no-commit-id', '--numstat', '--no-renames', before, after], repo)
   if (raw.code !== 0) throw new Error(`wsl-diff: summary failed: ${raw.err || raw.out}`)
   const files = []
   for (const line of raw.out.split(/\r?\n/)) {
@@ -97,20 +126,20 @@ function parseHunks(raw, pathValue, before, after) {
   return { kind: 'text', path: pathValue, display: pathValue, before, after, hunks, coarse: false }
 }
 
-async function diffInWsl(broker, cwd, before, after, file) {
-  const prefix = (await exec(broker, ['git', '-C', cwd, 'rev-parse', '--show-prefix'], cwd)).out.trim()
+async function diffInWsl(broker, repo, before, after, file) {
+  const prefix = (await exec(broker, ['git', 'rev-parse', '--show-prefix'], repo)).out.trim()
   const full = `${prefix}${file}`
   const exists = async (tree) => {
-    const result = await exec(broker, ['git', '-C', cwd, 'cat-file', '-e', `${tree}:${full}`], cwd)
+    const result = await exec(broker, ['git', 'cat-file', '-e', `${tree}:${full}`], repo)
     return result.code === 0
   }
   const beforeExists = await exists(before)
   const afterExists = await exists(after)
   if (afterExists) {
-    const size = await exec(broker, ['git', '-C', cwd, 'cat-file', '-s', `${after}:${full}`], cwd)
+    const size = await exec(broker, ['git', 'cat-file', '-s', `${after}:${full}`], repo)
     if (Number(size.out) > 2 * 1024 * 1024) return { kind: 'oversized', path: file, display: file }
   }
-  const raw = await exec(broker, ['git', '-C', cwd, 'diff', '--no-color', '--unified=3', before, after, '--', full], cwd)
+  const raw = await exec(broker, ['git', 'diff', '--no-color', '--unified=3', before, after, '--', full], repo)
   if (raw.code !== 0) throw new Error(`wsl-diff: diff failed: ${raw.err || raw.out}`)
   if (/^Binary files /m.test(raw.out)) return { kind: 'binary', path: file, display: file }
   return parseHunks(raw.out, file, beforeExists, afterExists)
@@ -127,7 +156,7 @@ export function installWslDiff(ctx) {
   const states = new Map()
   const bySeq = new Map()
   const seqByTurn = new Map()
-  const stats = { events: 0, wslEvents: 0, starts: 0, ends: 0, summaries: 0, late: 0, errors: 0, lastError: '' }
+  const stats = { events: 0, wslEvents: 0, starts: 0, ends: 0, summaries: 0, late: 0, errors: 0, repos: 0, lastError: '' }
   let installed = false
 
   const presetOf = (session) => {
@@ -138,15 +167,28 @@ export function installWslDiff(ctx) {
   const stateFor = (session) => {
     let state = states.get(session.id)
     if (state === undefined) {
-      state = { beforeTree: null, pending: null, busy: false }
+      state = { beforeTrees: new Map(), pending: null, busy: false }
       states.set(session.id, state)
     }
     return state
   }
 
+  /** The tree of every repository inside the working directory. */
   const snapshot = async (session) => {
-    const cwd = linuxCwd(session)
-    return snapshotInWsl(brokerFor(session.header.cwd), cwd)
+    const linux = linuxCwd(session)
+    const broker = brokerFor(session.header.cwd)
+    const repos = await reposInWsl(broker, linux)
+    stats.repos = repos.length
+    const trees = new Map()
+    for (const repo of repos) {
+      try {
+        trees.set(repo, await snapshotInWsl(broker, repo))
+      } catch (error) {
+        stats.errors += 1
+        stats.lastError = String(error?.message ?? error)
+      }
+    }
+    return trees
   }
 
   const remember = (sessionId, seq, pending) => {
@@ -166,10 +208,10 @@ export function installWslDiff(ctx) {
     if (event.type === 'turn/start') {
       stats.starts += 1
       const state = stateFor(session)
-      state.beforeTree = null
+      state.beforeTrees = new Map()
       state.pending = null
-      const tree = snapshot(session)
-      tree.then((value) => { state.beforeTree = value }).catch((error) => {
+      const trees = snapshot(session)
+      trees.then((value) => { state.beforeTrees = value }).catch((error) => {
         stats.errors += 1
         stats.lastError = String(error?.message ?? error)
       })
@@ -183,14 +225,37 @@ export function installWslDiff(ctx) {
       const cwd = session.header.cwd
       const linux = linuxCwd(session)
       const run = (async () => {
-        // Wait for the start tree; the Agent's own turn start usually lands
+        // Wait for the start trees; the Agent's own turn start usually lands
         // well before its first tool call, but a slow git start must not make
         // an empty diff.
-        for (let i = 0; i < 50 && state.beforeTree === null; i += 1) await new Promise((resolve) => setTimeout(resolve, 20))
-        const after = await snapshot(session)
-        if (state.beforeTree === null) throw new Error('wsl-diff: no start tree')
-        const files = await summaryInWsl(brokerFor(cwd), linux, state.beforeTree, after)
-        const pending = { turn, before: state.beforeTree, after, cwd, files }
+        for (let i = 0; i < 100 && state.beforeTrees.size === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 20))
+        const afterTrees = await snapshot(session)
+        if (state.beforeTrees.size === 0) throw new Error('wsl-diff: no start tree')
+        const broker = brokerFor(cwd)
+        const files = []
+        for (const [repo, after] of afterTrees) {
+          const before = state.beforeTrees.get(repo)
+          if (before === undefined) continue
+          let listed = []
+          try {
+            listed = await summaryInWsl(broker, repo, before, after)
+          } catch (error) {
+            stats.errors += 1
+            stats.lastError = String(error?.message ?? error)
+            continue
+          }
+          for (const file of listed) {
+            const absolute = posix.join(repo, file.path)
+            files.push({
+              ...file,
+              path: posix.relative(linux, absolute) || file.path,
+              repo,
+              repoPath: file.path,
+            })
+          }
+        }
+        if (files.length === 0) return
+        const pending = { turn, before: state.beforeTrees, after: afterTrees, cwd, files }
         state.pending = pending
         stats.summaries += 1
         const key = `${session.id}|${turn}`
@@ -267,8 +332,11 @@ export function installWslDiff(ctx) {
       signal?.throwIfAborted?.()
       try {
         const broker = brokerFor(ours.cwd)
-        const cwd = linuxPathFromUnc(ours.cwd)
-        return await diffInWsl(broker, cwd, ours.before, ours.after, file.path)
+        const before = ours.before.get(file.repo)
+        const after = ours.after.get(file.repo)
+        if (before === undefined || after === undefined) return undefined
+        const diff = await diffInWsl(broker, file.repo, before, after, file.repoPath)
+        return { ...diff, path: file.path, display: file.path }
       } catch {
         return originalDiff.call(raw, sessionId, seq, index, signal)
       }

@@ -1,6 +1,6 @@
 {
   "name": "dsh-wsl-es",
-  "version": "1.8.2-es.3",
+  "version": "1.8.2-es.4",
   "type": "module",
   "description": "WSL World for DeepSeek Harness (fork local, UI en español): the whole session runs in a local WSL distribution with Linux paths, clean PATH, native @/search/diffs/worktrees, plus a connection panel and project doctor. Not a wsl_* tool set.",
   "license": "MIT",
